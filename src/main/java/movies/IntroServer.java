@@ -4,6 +4,7 @@ import static spark.Spark.exception;
 import static spark.Spark.get;
 import static spark.Spark.ipAddress;
 import static spark.Spark.port;
+import static spark.Spark.threadPool;
 
 import java.io.InputStreamReader;
 import java.io.IOException;
@@ -46,9 +47,13 @@ public class IntroServer {
 	private static final Supplier<List<Movie>> MOVIES = cache(IntroServer::loadMovies);
 	private static final Supplier<List<Credit>> CREDITS = cache(IntroServer::loadCredits);
 	private static final int MOVIES_API_PORT = Integer.parseInt(System.getenv("MOVIES_API_PORT"));
+	private static final int MOVIES_API_MAX_THREADS = Integer.parseInt(System.getenv().getOrDefault("MOVIES_API_MAX_THREADS", "2"));
+	private static final int MOVIES_API_MIN_THREADS = Math.min(MOVIES_API_MAX_THREADS, Integer.parseInt(System.getenv().getOrDefault("MOVIES_API_MIN_THREADS", "2")));
+	private static final int MOVIES_API_THREAD_IDLE_TIMEOUT_MS = 30_000;
 	// CREDITS_BY_MOVIE_ID goes in here!
 
 	public static void main(String[] args) {
+		threadPool(MOVIES_API_MAX_THREADS, MOVIES_API_MIN_THREADS, MOVIES_API_THREAD_IDLE_TIMEOUT_MS);
 		port(MOVIES_API_PORT);
 		ipAddress("0.0.0.0");
 		get("/", IntroServer::randomMovieEndpoint);
